@@ -10,7 +10,7 @@ import types, config, prefs, formatters, redis_cache, http_pool, auth, apiutils
 import views/[general, about]
 import routes/[
   preferences, timeline, status, media, search, rss, list, community, debug,
-  unsupported, embed, resolver, broadcast, space, article, router_utils]
+  unsupported, embed, resolver, broadcast, space, article, router_utils, json_api]
 
 const instancesUrl = "https://github.com/zedeus/nitter/wiki/Instances"
 const issuesUrl = "https://github.com/zedeus/nitter/issues"
@@ -67,6 +67,7 @@ createRssRouter(cfg)
 createBroadcastRouter(cfg)
 createSpaceRouter(cfg)
 createDebugRouter(cfg)
+createJsonApiRouter(cfg)
 
 settings:
   port = Port(cfg.port)
@@ -127,6 +128,7 @@ routes:
 
   extend articleRoute, ""
   extend rss, ""
+  extend jsonApi, ""
   extend status, ""
   extend search, ""
   extend timeline, ""
