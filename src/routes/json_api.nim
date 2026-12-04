@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-import asyncdispatch, strutils, times, options, re
+import asyncdispatch, strutils, sequtils, times, options, re
 import jester
 import router_utils
 import ".."/[types, redis_cache, api]
@@ -94,15 +94,19 @@ proc createJsonApiRouter*(cfg: Config) =
           "status": poll.status
         }
       
-      if tweet.gif.isSome:
-        let gif = tweet.gif.get
-        result["gif"] = %*{
-          "url": gif.url,
-          "thumb": gif.thumb
-        }
-      
-      if tweet.video.isSome:
-        let video = tweet.video.get
+      # Upstream keeps photos, videos and GIFs in tweet.media. Keep the old JSON
+      # shape: the first GIF, the first video, and the list of photo URLs.
+      for m in tweet.media:
+        if m.kind == gifMedia:
+          result["gif"] = %*{
+            "url": m.gif.url,
+            "thumb": m.gif.thumb
+          }
+          break
+
+      let videos = tweet.getVideos
+      if videos.len > 0:
+        let video = videos[0]
         result["video"] = %*{
           "durationMs": video.durationMs,
           "url": video.url,
@@ -124,8 +128,9 @@ proc createJsonApiRouter*(cfg: Config) =
               "resolution": variant.resolution
             })
       
-      if tweet.photos.len > 0:
-        result["photos"] = %tweet.photos
+      let photos = tweet.getPhotos
+      if photos.len > 0:
+        result["photos"] = %photos.mapIt(it.url)
       
       if tweet.card.isSome:
         let card = tweet.card.get
