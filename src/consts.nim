@@ -24,6 +24,12 @@ const
   graphListBySlug* = "K6wihoTiTrzNzSF8y1aeKQ/ListBySlug"
   graphListMembers* = "fuVHh5-gFn8zDBBxb8wOMA/ListMembers"
   graphListTweets* = "VQf8_XQynI3WzH6xopOMMQ/ListTimeline"
+  # X/Twitter GraphQL "Following" operation. These query IDs rotate periodically;
+  # if /api/following starts returning {"message":"Query not found"}, refresh this
+  # value (from x.com devtools on a Following page, or a maintained scraper repo).
+  # Can also be overridden at runtime without recompiling via the
+  # NITTER_FOLLOWING_QID environment variable.
+  graphFollowing* = "OLm4oHZBfqWx8jbcEhWoFw/Following"
 
   gqlFeatures* = """{
   "android_ad_formats_media_component_render_overlay_enabled": false,

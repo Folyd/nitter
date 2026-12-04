@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 import asyncdispatch, httpclient, strutils, sequtils, sugar
+from os import getEnv
 import packedjson
 import types, query, formatters, consts, apiutils, parser
 import experimental/parser as newParser
@@ -114,6 +115,23 @@ proc getGraphListMembers*(list: List; after=""): Future[Result[User]] {.async.} 
     url = apiReq(graphListMembers, $variables)
     js = await fetchRaw(url)
   result = parseGraphListMembers(js, after)
+
+proc getGraphFollowing*(id: string; after=""): Future[Result[User]] {.async.} =
+  if id.len == 0: return
+  var
+    variables = %*{
+      "userId": id,
+      "count": 20,
+      "includePromotedContent": false
+    }
+  if after.len > 0:
+    variables["cursor"] = % after
+  let
+    # NITTER_FOLLOWING_QID lets ops update the rotating query ID without a rebuild.
+    qid = getEnv("NITTER_FOLLOWING_QID", graphFollowing)
+    url = apiReq(qid, $variables)
+    js = await fetchRaw(url)
+  result = parseGraphFollowing(js, after)
 
 proc getGraphTweetResult*(id: string): Future[Tweet] {.async.} =
   if id.len == 0: return
