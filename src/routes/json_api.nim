@@ -53,8 +53,7 @@ proc createJsonApiRouter*(cfg: Config) =
         "location": tweet.location,
         "replyCount": tweet.stats.replies,
         "retweetCount": tweet.stats.retweets,
-        "likeCount": tweet.stats.likes,
-        "quoteCount": tweet.stats.quotes
+        "likeCount": tweet.stats.likes
       }
       
       if tweet.replyId != 0:
@@ -108,7 +107,6 @@ proc createJsonApiRouter*(cfg: Config) =
           "durationMs": video.durationMs,
           "url": video.url,
           "thumb": video.thumb,
-          "views": video.views,
           "available": video.available,
           "reason": video.reason,
           "title": video.title,
@@ -146,7 +144,6 @@ proc createJsonApiRouter*(cfg: Config) =
             "durationMs": video.durationMs,
             "url": video.url,
             "thumb": video.thumb,
-            "views": video.views,
             "available": video.available,
             "reason": video.reason,
             "title": video.title,
@@ -214,14 +211,57 @@ proc createJsonApiRouter*(cfg: Config) =
           resp Http403, $error, "application/json"
         else:
           let profile = await getGraphUserTweets(userId, TimelineKind.tweets, cursor)
-          
+
           let response = %*{
             "username": username,
             "userId": userId,
             "tweets": timelineToJson(profile.tweets),
             "cursor": profile.tweets.bottom
           }
-          
+
+          respJson(response)
+      except InternalError:
+        let error = %*{"error": "Internal server error"}
+        resp Http500, $error, "application/json"
+      except RateLimitError:
+        let error = %*{"error": "Rate limit exceeded"}
+        resp Http429, $error, "application/json"
+      except NoSessionsError:
+        let error = %*{"error": "No sessions available"}
+        resp Http503, $error, "application/json"
+
+    get "/api/following":
+      let
+        username = @"username"
+        cursor = @"cursor"
+
+      if username.len == 0:
+        let error = %*{"error": "Username parameter is required"}
+        resp $error, "application/json"
+
+      try:
+        let userId = await getUserId(username)
+
+        if userId.len == 0:
+          let error = %*{"error": "User not found", "username": username}
+          resp Http404, $error, "application/json"
+        elif userId == "suspended":
+          let error = %*{"error": "User is suspended", "username": username}
+          resp Http403, $error, "application/json"
+        else:
+          let following = await getGraphFollowing(userId, cursor)
+
+          let users = newJArray()
+          for u in following.content:
+            users.add(userToJson(u))
+
+          let response = %*{
+            "username": username,
+            "userId": userId,
+            "following": users,
+            "cursor": following.bottom
+          }
+
           respJson(response)
       except InternalError:
         let error = %*{"error": "Internal server error"}

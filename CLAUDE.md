@@ -81,6 +81,13 @@ sudo journalctl -u nitter -f  # View logs
    - Returns paginated tweets for a user
    - Cursor for pagination
 
+3. **User Following**: `/api/following?username={username}&cursor={cursor}`
+   - Returns accounts a user follows as full profile objects, plus a cursor
+   - GraphQL `Following` query ID in `src/consts.nim` (`graphFollowing`),
+     overridable at runtime via `NITTER_FOLLOWING_QID` env var (IDs rotate)
+   - `getGraphFollowing` (api.nim) + `parseGraphFollowing` (parser/graphql.nim)
+     + `GraphFollowing` type (experimental/types/graphfollowing.nim)
+
 ### Existing Web Endpoints
 - `/{username}` - User timeline
 - `/{username}/status/{id}` - Individual tweet
